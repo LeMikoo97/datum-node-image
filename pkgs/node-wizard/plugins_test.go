@@ -115,7 +115,9 @@ func TestApplyPluginsRefusesUnknown(t *testing.T) {
 func TestApplyPluginsWritesChoiceAndRequest(t *testing.T) {
 	a, _ := testPluginsApp(t)
 	// systemctl start of a missing unit fails here; the files are written before it
-	postPlugins(a, url.Values{"plugin": {"stream", "shoal", "shoal"}})
+	if w := postPlugins(a, url.Values{"plugin": {"stream", "shoal", "shoal"}}); w.Code == http.StatusSeeOther {
+		t.Errorf("redirected although the updater did not start")
+	}
 	b, err := os.ReadFile(a.cfg.PluginsFile)
 	if err != nil || string(b) != "shoal\nstream\n" {
 		t.Errorf("plugins file %q %v", b, err)

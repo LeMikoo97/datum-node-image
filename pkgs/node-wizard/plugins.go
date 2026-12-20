@@ -141,30 +141,36 @@ func (a *App) handlePlugins(w http.ResponseWriter, r *http.Request) {
 			http.Error(w, "bad request", http.StatusBadRequest)
 			return
 		}
-		if r.FormValue("action") == "apply" {
-			a.doApplyPlugins(r, &pd)
+		if r.FormValue("action") == "apply" && a.doApplyPlugins(r, &pd) {
+			// post/redirect/get: the page reloads itself when the rebuild ends, and a reload of
+			// the POST's answer would send the form again and start another rebuild
+			http.Redirect(w, r, "/plugins?started=1", http.StatusSeeOther)
+			return
 		}
+	} else if r.URL.Query().Get("started") == "1" {
+		pd.Notice = pd.T("plugins_started")
 	}
 	pd.Plugins = a.pluginsView(pd.Lang, pd.Host)
 	a.render(w, "plugins", pd)
 }
 
-// doApplyPlugins saves the owner's choice and rebuilds the running release with it.
-func (a *App) doApplyPlugins(r *http.Request, pd *pageData) {
+// doApplyPlugins saves the owner's choice and rebuilds the running release with it; true when
+// the updater was started.
+func (a *App) doApplyPlugins(r *http.Request, pd *pageData) bool {
 	pf, err := a.pluginsInfo()
 	if err != nil {
 		pd.Error = err.Error()
-		return
+		return false
 	}
 	if err := r.ParseForm(); err != nil {
 		pd.Error = pd.T("err_plugins")
-		return
+		return false
 	}
 	var names []string
 	for _, n := range r.Form["plugin"] {
 		if _, ok := pf.Offered[n]; !ok || !pluginNamePattern.MatchString(n) {
 			pd.Error = pd.T("err_plugins")
-			return
+			return false
 		}
 		if !contains(names, n) {
 			names = append(names, n)
@@ -174,11 +180,11 @@ func (a *App) doApplyPlugins(r *http.Request, pd *pageData) {
 	img := a.imageInfo()
 	if !releaseTagPattern.MatchString(img.Version) || img.Variant == "unknown" {
 		pd.Error = pd.T("err_plugins_release")
-		return
+		return false
 	}
 	if a.updaterRunning() {
 		pd.Error = pd.T("err_update_running")
-		return
+		return false
 	}
 	body := strings.Join(names, "\n")
 	if body != "" {
@@ -186,17 +192,17 @@ func (a *App) doApplyPlugins(r *http.Request, pd *pageData) {
 	}
 	if err := atomicWrite(a.cfg.PluginsFile, []byte(body), 0o644); err != nil {
 		pd.Error = pd.T("err_write")
-		return
+		return false
 	}
 	if err := atomicWrite(a.cfg.UpdateRequestFile, []byte(img.Version+"\n"), 0o644); err != nil {
 		pd.Error = pd.T("err_write")
-		return
+		return false
 	}
 	if err := systemctl("start", "--no-block", a.cfg.UpdaterUnit); err != nil {
 		pd.Error = fmt.Sprintf(pd.T("err_start_update"), err)
-		return
+		return false
 	}
-	pd.Notice = pd.T("plugins_started")
+	return true
 }
 
 // handleAPISession answers nginx auth_request for plugin pages: no redirects, no body.

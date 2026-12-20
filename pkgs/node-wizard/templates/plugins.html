@@ -51,7 +51,7 @@
       var s=d.status||{};var state=d.active?'running':(s.state||'idle');
       st.textContent=labels[state]||state;st.className=cls[state]||'';
       msg.textContent=s.message||'';
-      if(wasActive&&!d.active){location.reload();}
+      if(wasActive&&!d.active){location.replace('/plugins');}
       wasActive=d.active;
     }).catch(function(){msg.textContent={{.T "session_lost"}};});
   }
