@@ -31,8 +31,8 @@
     title = "Lightning Stream";
     description = "A Lightning node and pay-as-you-go services: buy or sell web apps, files, AI and more, paid piece by piece over Lightning.";
     url = "https://git.lazarus-xbt.xyz/AwokenLazarus/Lightning-Stream.git";
-    rev = "05f0619f57c9d596ea45e74b4dda8588099ad0b4";
-    narHash = "sha256-s+Lm0j2nofiA60Pcj7oYVqrFj4ikdpEDl8wNWNouaUk=";
+    rev = "10a7f4d09d1ec6a5335caf5650cdae6b078040e1";
+    narHash = "sha256-3pr8/KHdw6QBjnLwAq4Rb8Yl43gh6dRJS3BJERNvObg=";
     entry = "nix/datum-node-image-plugin.nix";
     page = 8443;
     memoryMB = 400;
